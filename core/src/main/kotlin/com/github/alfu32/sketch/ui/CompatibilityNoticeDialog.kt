@@ -26,6 +26,9 @@ object CompatibilityNoticeDialog {
     /** Bump when the notice text changes materially so users see it again. */
     private const val NOTICE_REVISION = 1
 
+    /** Name prefix of the notice actors, so other full-screen overlays can leave them on top. */
+    const val ACTOR_PREFIX = "k3d.compat.notice"
+
     data class Link(val label: String, val url: String)
 
     enum class Impact(val label: String, val color: Color) {
@@ -85,8 +88,16 @@ object CompatibilityNoticeDialog {
             Impact.NON_BREAKING
         ),
         Change(
+            "Home screen on startup",
+            "A plain launch now opens a Home screen like Meshcraft's: new document templates with units, " +
+                "Open and Import, recent projects and bundled sample projects (opened as copies). " +
+                "Esc returns to your document and the Home button in the left panel reopens it. " +
+                "Launching with a file skips it.",
+            Impact.NON_BREAKING
+        ),
+        Change(
             "More UI/UX changes ahead",
-            "A Home screen, a reorganised ribbon and command search are planned. " +
+            "A reorganised ribbon and command search are planned. " +
                 "Each will be announced here, with whether it changes how you work.",
             Impact.PLANNED
         )
@@ -119,6 +130,7 @@ object CompatibilityNoticeDialog {
                 }
             }
         }.apply {
+            name = "$ACTOR_PREFIX.window"
             isModal = true
             isMovable = false
             isResizable = false
@@ -251,6 +263,7 @@ object CompatibilityNoticeDialog {
         val sw = stage.viewport.worldWidth.takeIf { it > 0f } ?: Gdx.graphics.width.toFloat()
         val sh = stage.viewport.worldHeight.takeIf { it > 0f } ?: Gdx.graphics.height.toFloat()
         return VisTable().apply {
+            name = "$ACTOR_PREFIX.blocker"
             setSize(sw, sh)
             setFillParent(true)
             background(VisUI.getSkin().newDrawable("white", 0f, 0f, 0f, 0.55f))

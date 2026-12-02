@@ -29,7 +29,11 @@ class ToolPanelGroup(val id: String, val title: String, val entries: List<ToolPa
  * floating toolbars. Typing in the search box filters rows by name (a group title match shows
  * the whole group); groups can be collapsed by clicking their header.
  */
-class ToolPanel(private val groups: List<ToolPanelGroup>) : VisTable() {
+class ToolPanel(
+    private val groups: List<ToolPanelGroup>,
+    private val homeAction: (() -> Unit)? = null,
+    homeIcon: Drawable? = null
+) : VisTable() {
     private val search = VisTextField().apply { messageText = "Search tools…" }
     private val list = VisTable()
     private val scroll = VisScrollPane(list)
@@ -48,6 +52,19 @@ class ToolPanel(private val groups: List<ToolPanelGroup>) : VisTable() {
         scroll.setFadeScrollBars(false)
         scroll.setScrollingDisabled(true, false)
         defaults().pad(2f)
+        if (homeAction != null) {
+            val home = VisTable()
+            home.background = skin.newDrawable("white", 0.1f, 0.29f, 0.52f, 1f)
+            home.touchable = Touchable.enabled
+            homeIcon?.let { home.add(Image(it)).size(ICON_SIZE).pad(2f, 6f, 2f, 6f) }
+            home.add(VisLabel("Home  (start, samples, recent)")).left().expandX().padRight(6f)
+            home.addListener(object : ClickListener() {
+                override fun clicked(event: InputEvent?, x: Float, y: Float) {
+                    homeAction.invoke()
+                }
+            })
+            add(home).growX().pad(6f, 6f, 0f, 6f).row()
+        }
         add(search).growX().pad(6f).row()
         add(scroll).grow().row()
         list.defaults().left().top()

@@ -1814,6 +1814,7 @@ class Main @JvmOverloads constructor(
             setupMcpServer()
         }
         maybeShowAndroidFirstRunInputDialog()
+        setupHomeScreen()
         maybeShowCompatibilityNotice()
         applyWebEmbedUiOptions()
         emitWebEmbedReady()
@@ -3154,6 +3155,7 @@ class Main @JvmOverloads constructor(
         }
         val nowMs = System.currentTimeMillis()
         processPendingModelLoad()
+        runThumbnailCaptureStep()
         if (nowMs >= nextAsyncMaintenanceAtMs) {
             scene.processAsyncMaintenance(nowMs)
             nextAsyncMaintenanceAtMs = nowMs + asyncMaintenanceIntervalMs
@@ -5572,6 +5574,53 @@ class Main @JvmOverloads constructor(
         statusModel.message = "PNG export scheduled."
     }
 
+    private val thumbnailCapturePath: String? = System.getenv("K3D_CAPTURE_THUMBNAIL")?.takeIf { it.isNotBlank() }
+    private var thumbnailCaptureFrames = 0
+
+    /**
+     * Developer tool used to produce the Home screen sample thumbnails: with K3D_CAPTURE_THUMBNAIL=<png>,
+     * once the model is loaded the UI is hidden, the camera frames the whole model, a PNG is written
+     * and the application exits.
+     */
+    private fun runThumbnailCaptureStep() {
+        val path = thumbnailCapturePath ?: return
+        if (deferredStartupLoad || pendingModelLoad != null || !::scene.isInitialized) {
+            return
+        }
+        thumbnailCaptureFrames++
+        when (thumbnailCaptureFrames) {
+            10 -> {
+                homeScreen?.hide()
+                uiOverlay.setToolbarsVisible(false)
+                uiOverlay.setPanelsVisible(false)
+                val bounds = scene.root.worldBounds()
+                if (bounds != null) {
+                    val center = Vector3()
+                    val dims = Vector3()
+                    bounds.getCenter(center)
+                    bounds.getDimensions(dims)
+                    val radius = (dims.len() * 0.5f).coerceAtLeast(0.5f)
+                    val half = Math.toRadians(camera.fieldOfView.toDouble() * 0.5).toFloat()
+                    val distance = radius / kotlin.math.sin(half) * 1.05f
+                    cameraTarget.set(center)
+                    orbitCameraController.target.set(center)
+                    camera.up.set(0f, 1f, 0f)
+                    camera.position.set(center).add(Vector3(1f, 0.75f, 1.1f).nor().scl(distance))
+                    camera.near = (distance * 0.01f).coerceAtLeast(0.01f)
+                    camera.far = distance * 10f
+                    camera.lookAt(center)
+                    camera.update()
+                    syncCameraModesAfterOrbitStateChange()
+                }
+            }
+            40 -> {
+                val bytes = captureScreenshotPngBytes()
+                if (bytes != null) File(path).writeBytes(bytes)
+                Gdx.app.exit()
+            }
+        }
+    }
+
     private fun captureScreenshotPngBytes(): ByteArray? {
         var pixmap: Pixmap? = null
         var pngWriter: PixmapIO.PNG? = null
@@ -6603,6 +6652,7 @@ class Main @JvmOverloads constructor(
         val pathMax = (totalMax - version.length - separator.length).coerceAtLeast(10)
         val path = trimMiddle(modelFile.absolutePath, pathMax)
         Gdx.graphics.setTitle("$version$separator$path")
+        recordRecentFile(modelFile)
     }
 
     private fun preferVersion(ver: K3DVersion): String {
@@ -9616,6 +9666,127 @@ class Main @JvmOverloads constructor(
         return when (runtimeProfile) {
             RuntimeProfile.AUTO -> isWebRuntime()
             RuntimeProfile.WEB_SAFE -> true
+        }
+    }
+
+    private var homeScreen: com.github.alfu32.sketch.ui.HomeScreen? = null
+
+    private fun homePrefs() = try {
+        Gdx.app.getPreferences("k3d-runtime")
+    } catch (_: Exception) {
+        null
+    }
+
+    private fun recordRecentFile(file: File) {
+        if (thumbnailCapturePath != null) return
+        val prefs = homePrefs() ?: return
+        val path = file.absolutePath
+        val current = prefs.getString("recent_files", "").split('\n').filter { it.isNotBlank() }
+        if (current.firstOrNull() == path) return
+        val updated = (listOf(path) + current.filter { it != path }).take(8)
+        prefs.putString("recent_files", updated.joinToString("\n"))
+        prefs.flush()
+    }
+
+    private fun recentFiles(): List<com.github.alfu32.sketch.ui.HomeScreen.RecentFile> {
+        val prefs = homePrefs() ?: return emptyList()
+        return prefs.getString("recent_files", "").split('\n')
+            .filter { it.isNotBlank() }
+            .map { File(it) }
+            .filter { it.isFile }
+            .map { com.github.alfu32.sketch.ui.HomeScreen.RecentFile(it.absolutePath, it.name, it.lastModified()) }
+    }
+
+    private fun uniqueModelFile(base: String): File {
+        val dir = resolveDesktopWritableDataDir()
+        dir.mkdirs()
+        var candidate = File(dir, "$base.octd")
+        var n = 2
+        while (candidate.exists()) {
+            candidate = File(dir, "$base $n.octd")
+            n++
+        }
+        return candidate.absoluteFile
+    }
+
+    private fun homeNewDocument(preset: com.github.alfu32.sketch.ui.DocumentPreset) {
+        if (pendingModelLoad != null) {
+            statusModel.message = "Wait for the current model to finish loading."
+            return
+        }
+        saveModel()
+        prepareEmptySceneForModelLoad()
+        modelFile = uniqueModelFile("Untitled")
+        modelUnit.name = preset.unitName
+        modelUnit.size = preset.unitSize
+        undoManager.reset("Created")
+        saveModel()
+        updateWindowTitle()
+        markSceneRuntimeDirty()
+        statusModel.message = "Created ${modelFile.name} (${preset.title}, ${preset.detail})"
+    }
+
+    private fun homeOpenSample(sample: com.github.alfu32.sketch.ui.SampleProject) {
+        if (pendingModelLoad != null) {
+            statusModel.message = "Wait for the current model to finish loading."
+            return
+        }
+        try {
+            val bytes = java.util.zip.GZIPInputStream(Gdx.files.internal("samples/${sample.id}.octd.gz").read()).use { it.readBytes() }
+            saveModel()
+            val target = uniqueModelFile(sample.title)
+            target.writeBytes(bytes)
+            modelFile = target
+            beginAsyncModelLoad(target, target.name)
+            updateWindowTitle()
+            statusModel.message = "Opening a copy of the ${sample.title} sample as ${target.name}"
+        } catch (t: Throwable) {
+            statusModel.message = "Sample failed to open: ${t.message ?: t.javaClass.simpleName}"
+        }
+    }
+
+    private fun homeOpenRecent(path: String) {
+        val file = File(path)
+        if (!file.isFile) {
+            statusModel.message = "File not found: $path"
+            return
+        }
+        saveModel()
+        modelFile = file.absoluteFile
+        loadModel()
+        updateWindowTitle()
+        statusModel.message = "Opening ${file.name}..."
+    }
+
+    private fun setupHomeScreen() {
+        if (BuildFlags.WEB_BUILD || isWebSafeRuntime() || isAndroidRuntime()) {
+            return
+        }
+        val host = object : com.github.alfu32.sketch.ui.HomeScreen.Host {
+            override val documentName: String get() = if (::modelFile.isInitialized) modelFile.name else "document"
+            override val version: String get() = K3DVersion().buildVersion
+            override fun icon(name: String) = uiOverlay.iconDrawable(name)
+            override fun recentFiles() = this@Main.recentFiles()
+            override fun newDocument(preset: com.github.alfu32.sketch.ui.DocumentPreset) = homeNewDocument(preset)
+            override fun open() = showOpenModelDialog()
+            override fun importMesh() = showImportMeshDialog()
+            override fun save() {
+                saveModel()
+                statusModel.message = "Saved ${modelFile.name}"
+            }
+            override fun saveAs() = showSaveAsModelDialog()
+            override fun export() = showExportMeshDialog()
+            override fun openRecent(path: String) = homeOpenRecent(path)
+            override fun openSample(sample: com.github.alfu32.sketch.ui.SampleProject) = homeOpenSample(sample)
+            override fun modelSettings() = uiOverlay.showModelSettingsPanel()
+            override fun preferences() = uiOverlay.showUiSettingsPanel()
+        }
+        val home = com.github.alfu32.sketch.ui.HomeScreen(uiOverlay.stage, host)
+        homeScreen = home
+        uiOverlay.homeAction = { home.show() }
+        val plainLaunch = startupArgs.none { it == "--file" }
+        if (plainLaunch && System.getenv("K3D_SKIP_HOME") == null) {
+            home.show()
         }
     }
 

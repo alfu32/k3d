@@ -1353,6 +1353,18 @@ class SketchUiOverlay(
         needsPanelLayout = true
     }
 
+    /** Set by the host; opens the Home screen from the left panel's Home button. */
+    var homeAction: (() -> Unit)? = null
+
+    fun iconDrawable(name: String): com.badlogic.gdx.scenes.scene2d.utils.Drawable? = iconDrawables[name]
+
+    fun showUiSettingsPanel() {
+        uiSettingsPanel.isVisible = true
+        uiSettingsPanel.setCollapsedState(false)
+        if (::rightSidePanel.isInitialized) rightSidePanel.isVisible = true
+        needsPanelLayout = true
+    }
+
     fun showHelpPanel() {
         helpPanel.isVisible = true
         helpPanel.setCollapsedState(false)
@@ -6364,7 +6376,7 @@ class SketchUiOverlay(
             }
             ToolPanelGroup(id, builtInToolbarDisplayNames[id] ?: id, entries)
         }
-        return ToolPanel(groups).also { panel ->
+        return ToolPanel(groups, { homeAction?.invoke() }).also { panel ->
             panelToolbarIds.forEach { id ->
                 if (toolbarDesiredVisibility[id] == false) panel.setGroupVisible(id, false)
             }
