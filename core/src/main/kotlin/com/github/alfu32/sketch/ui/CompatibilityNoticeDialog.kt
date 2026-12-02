@@ -99,7 +99,18 @@ object CompatibilityNoticeDialog {
 
     fun show(stage: Stage, version: String, onClosed: () -> Unit = {}) {
         val blocker = buildBlocker(stage)
-        val window = VisWindow("Octodraw $version: moving towards Meshcraft compatibility", true).apply {
+        // Toolbars and panels are added to the stage later and would otherwise be drawn over the notice,
+        // so the dialog re-asserts the top of the z-order on every frame while it is open.
+        val window = object : VisWindow("Octodraw $version: moving towards Meshcraft compatibility", true) {
+            override fun act(delta: Float) {
+                super.act(delta)
+                val stage = stage
+                if (stage != null && stage.actors.size > 0 && stage.actors.peek() !== this) {
+                    blocker.toFront()
+                    toFront()
+                }
+            }
+        }.apply {
             isModal = true
             isMovable = false
             isResizable = false
@@ -177,31 +188,45 @@ object CompatibilityNoticeDialog {
             setScrollingDisabled(true, false)
         }
 
+        val close = {
+            prefs()?.let {
+                it.putBoolean(ackKey(version), true)
+                it.flush()
+            }
+            window.remove()
+            blocker.remove()
+            onClosed()
+        }
         val ok = VisTextButton("I understand, continue")
         ok.addListener(object : ClickListener() {
-            override fun clicked(event: InputEvent?, x: Float, y: Float) {
-                prefs()?.let {
-                    it.putBoolean(ackKey(version), true)
-                    it.flush()
+            override fun clicked(event: InputEvent?, x: Float, y: Float) = close()
+        })
+        window.addListener(object : InputListener() {
+            override fun keyDown(event: InputEvent?, keycode: Int): Boolean {
+                if (keycode == com.badlogic.gdx.Input.Keys.ENTER || keycode == com.badlogic.gdx.Input.Keys.ESCAPE ||
+                    keycode == com.badlogic.gdx.Input.Keys.SPACE
+                ) {
+                    close()
+                    return true
                 }
-                window.remove()
-                blocker.remove()
-                onClosed()
+                return false
             }
         })
 
         val sw = stage.viewport.worldWidth.takeIf { it > 0f } ?: Gdx.graphics.width.toFloat()
         val sh = stage.viewport.worldHeight.takeIf { it > 0f } ?: Gdx.graphics.height.toFloat()
-        val width = (sw * 0.8f).coerceIn(360f, 820f)
-        val height = (sh * 0.8f).coerceIn(280f, 640f)
-        window.add(scroll).width(width).height(height - 90f).pad(8f).row()
+        // Fixed size that always fits the window: the scroll pane takes the remaining height, so the
+        // button row is never pushed off-screen.
+        val width = (sw * 0.85f).coerceIn(320f, 820f).coerceAtMost(sw - 16f)
+        val height = (sh * 0.85f).coerceIn(240f, 640f).coerceAtMost(sh - 16f)
+        window.add(scroll).grow().pad(8f).row()
         window.add(ok).right().pad(8f)
-        window.pack()
-        window.setPosition((sw - window.width) * 0.5f, (sh - window.height) * 0.5f)
+        window.setSize(width, height)
+        window.setPosition((sw - width) * 0.5f, (sh - height) * 0.5f)
 
         stage.addActor(blocker)
         stage.addActor(window)
-        stage.keyboardFocus = ok
+        stage.keyboardFocus = window
         stage.scrollFocus = scroll
     }
 
