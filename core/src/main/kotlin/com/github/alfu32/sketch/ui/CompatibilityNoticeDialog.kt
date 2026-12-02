@@ -78,7 +78,14 @@ object CompatibilityNoticeDialog {
             Impact.NON_BREAKING
         ),
         Change(
-            "UI/UX changes ahead",
+            "Tool panel replaces the floating toolbars",
+            "Tools and actions now sit in a scrollable, searchable panel on the left, grouped like the old " +
+                "toolbars (click a group header to collapse it). Camera, Rendering and In-tool Operators " +
+                "stay floating. Saved toolbar positions are reset once. Tools and files work as before.",
+            Impact.NON_BREAKING
+        ),
+        Change(
+            "More UI/UX changes ahead",
             "A Home screen, a reorganised ribbon and command search are planned. " +
                 "Each will be announced here, with whether it changes how you work.",
             Impact.PLANNED
