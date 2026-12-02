@@ -81,10 +81,12 @@ object CompatibilityNoticeDialog {
             Impact.NON_BREAKING
         ),
         Change(
-            "Tool panel replaces the floating toolbars",
-            "Tools and actions now sit in a scrollable, searchable panel on the left, grouped like the old " +
-                "toolbars (click a group header to collapse it). Camera, Rendering and In-tool Operators " +
-                "stay floating. Saved toolbar positions are reset once. Tools and files work as before.",
+            "Tool panel and top bar replace the floating toolbars",
+            "Tools, Rendering and actions now sit in a scrollable, searchable panel on the left, grouped like " +
+                "the old toolbars (click a group header to collapse it). Home, Open, Save, Import, Export, " +
+                "Undo/Redo, Camera and In-tool Operators are in a bar docked at the top. The toolbar icon size " +
+                "setting also sizes the panel icons. The Exporters plugin is removed (export is built in). " +
+                "Saved toolbar positions are reset once. Tools and files work as before.",
             Impact.NON_BREAKING
         ),
         Change(

@@ -31,8 +31,7 @@ class ToolPanelGroup(val id: String, val title: String, val entries: List<ToolPa
  */
 class ToolPanel(
     private val groups: List<ToolPanelGroup>,
-    private val homeAction: (() -> Unit)? = null,
-    homeIcon: Drawable? = null
+    private val iconSize: Float = 24f
 ) : VisTable() {
     private val search = VisTextField().apply { messageText = "Search tools…" }
     private val list = VisTable()
@@ -52,19 +51,6 @@ class ToolPanel(
         scroll.setFadeScrollBars(false)
         scroll.setScrollingDisabled(true, false)
         defaults().pad(2f)
-        if (homeAction != null) {
-            val home = VisTable()
-            home.background = skin.newDrawable("white", 0.1f, 0.29f, 0.52f, 1f)
-            home.touchable = Touchable.enabled
-            homeIcon?.let { home.add(Image(it)).size(ICON_SIZE).pad(2f, 6f, 2f, 6f) }
-            home.add(VisLabel("Home  (start, samples, recent)")).left().expandX().padRight(6f)
-            home.addListener(object : ClickListener() {
-                override fun clicked(event: InputEvent?, x: Float, y: Float) {
-                    homeAction.invoke()
-                }
-            })
-            add(home).growX().pad(6f, 6f, 0f, 6f).row()
-        }
         add(search).growX().pad(6f).row()
         add(scroll).grow().row()
         list.defaults().left().top()
@@ -138,8 +124,8 @@ class ToolPanel(
         row.touchable = Touchable.enabled
         entry.icon?.let { drawable ->
             row.add(Image(drawable).apply { setScaling(com.badlogic.gdx.utils.Scaling.fit) })
-                .size(ICON_SIZE).pad(2f, 6f, 2f, 6f)
-        } ?: row.add().size(ICON_SIZE).pad(2f, 6f, 2f, 6f)
+                .size(iconSize).pad(2f, 6f, 2f, 6f)
+        } ?: row.add().size(iconSize).pad(2f, 6f, 2f, 6f)
         row.add(VisLabel(entry.label).apply { setEllipsis(true); setAlignment(Align.left) })
             .left().expandX().fillX().minWidth(0f).padRight(6f)
         row.addListener(object : ClickListener() {
@@ -160,8 +146,8 @@ class ToolPanel(
     }
 
     companion object {
-        const val PANEL_WIDTH = 230f
-        private const val ICON_SIZE = 24f
+        /** Panel width for a given icon size, so labels keep room when icons grow. */
+        fun widthFor(iconSize: Float): Float = 198f + iconSize
         private val HOVER = Any()
     }
 }

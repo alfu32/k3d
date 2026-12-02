@@ -3369,10 +3369,19 @@ class Main @JvmOverloads constructor(
         if (width <= 0 || height <= 0) {
             return
         }
-        if (width != appliedFramebufferWidth || height != appliedFramebufferHeight) {
+        val backWidth = Gdx.graphics.backBufferWidth
+        val backHeight = Gdx.graphics.backBufferHeight
+        if (width != appliedFramebufferWidth || height != appliedFramebufferHeight ||
+            backWidth != appliedBackBufferWidth || backHeight != appliedBackBufferHeight
+        ) {
             applyFramebufferResize(width, height)
         }
     }
+
+    // The launcher splash window is replaced/resized after the first frames; the UI stage must follow the
+    // real back buffer, not only the logical window size, or docked UI ends up offset or clipped.
+    private var appliedBackBufferWidth = 0
+    private var appliedBackBufferHeight = 0
 
     private fun applyFramebufferResize(width: Int, height: Int) {
         if (width <= 0 || height <= 0) {
@@ -3380,6 +3389,8 @@ class Main @JvmOverloads constructor(
         }
         appliedFramebufferWidth = width
         appliedFramebufferHeight = height
+        appliedBackBufferWidth = Gdx.graphics.backBufferWidth
+        appliedBackBufferHeight = Gdx.graphics.backBufferHeight
         camera.viewportWidth = width.toFloat()
         camera.viewportHeight = height.toFloat()
         camera.update()
@@ -9392,6 +9403,8 @@ class Main @JvmOverloads constructor(
             targetDir = java.io.File(writableRoot, "plugins").absoluteFile,
             overwriteExisting = false
         )
+        // The Exporters plugin is retired: file export is built in. Remove copies seeded by older versions.
+        java.io.File(writableRoot, "plugins/exporters.groovy").takeIf { it.isFile }?.delete()
     }
 
     private fun seedBundledDirectory(
