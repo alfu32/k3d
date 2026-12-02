@@ -71,9 +71,10 @@ object CompatibilityNoticeDialog {
         ),
         Change(
             "Tool icons from Meshcraft, new application icon",
-            "Toolbar icons use Meshcraft's designs. They are drawn for a dark workspace, so some may look " +
-                "different from before; any tool Meshcraft has no icon for keeps its old one. The " +
-                "application icon is new. Layout and tool behavior are unchanged.",
+            "Toolbar icons use Meshcraft's designs, plus new icons drawn for tools where Meshcraft's was " +
+                "generic or shared, so every tool now has its own. They are drawn for a dark workspace, so " +
+                "they look different from before. The application icon is new. Layout and tool behavior " +
+                "are unchanged.",
             Impact.NON_BREAKING
         ),
         Change(
