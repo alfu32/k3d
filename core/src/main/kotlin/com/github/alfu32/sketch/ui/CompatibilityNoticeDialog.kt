@@ -70,8 +70,16 @@ object CompatibilityNoticeDialog {
             Impact.PLANNED
         ),
         Change(
-            "Icons",
-            "Meshcraft's icon set is planned for a later release. No UI layout changes.",
+            "Tool icons from Meshcraft, new application icon",
+            "Toolbar icons use Meshcraft's designs. They are drawn for a dark workspace, so some may look " +
+                "different from before; any tool Meshcraft has no icon for keeps its old one. The " +
+                "application icon is new. Layout and tool behavior are unchanged.",
+            Impact.NON_BREAKING
+        ),
+        Change(
+            "UI/UX changes ahead",
+            "A Home screen, a reorganised ribbon and command search are planned. " +
+                "Each will be announced here, with whether it changes how you work.",
             Impact.PLANNED
         )
     )
@@ -101,9 +109,11 @@ object CompatibilityNoticeDialog {
         val content = VisTable().apply { defaults().left().pad(4f) }
         content.add(
             VisLabel(
-                "Octodraw (k3d) is being brought to compatibility and feature parity with Meshcraft, " +
-                    "its Rust successor. Both use the same .octd project format. Here is what this " +
-                    "version changes:"
+                "Octodraw (k3d) is moving towards compatibility with Meshcraft, its Rust successor, " +
+                    "both functionally (same .octd files, materials, shaders, mesh formats) and in UI/UX " +
+                    "(icons, Home screen, ribbon, command search). Both apps use the same .octd project " +
+                    "format. This is a gradual process: expect visible interface changes over the next " +
+                    "releases. What this version changes:"
             ).apply { setWrap(true) }
         ).growX().row()
 
