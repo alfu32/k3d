@@ -439,10 +439,24 @@ class SketchUiOverlay(
     private var hoverPopoverElapsed = 0f
     private val hoverPopoverDelay = 0.5f
     private var toolbarsPositioned = false
+    private var toolPanel: ToolPanel? = null
+    /** Toolbars whose buttons now live in the left-hand [ToolPanel]; their windows stay hidden as backing state. */
+    private val panelToolbarIds = listOf(
+        "builtin_toolbar_construction_points",
+        "builtin_toolbar_construction_entities",
+        "builtin_toolbar_modification",
+        "builtin_toolbar_modification_2",
+        "builtin_toolbar_architecture",
+        "builtin_toolbar_hvac",
+        "builtin_toolbar_primitives",
+        "builtin_toolbar_mech",
+        "builtin_toolbar_voxel",
+        "builtin_toolbar_actions"
+    )
     private var toolbarsVisible = true
     private val uiPrefs by lazy { Gdx.app.getPreferences("k3d-ui-layout") }
     private val toolbarLayoutVersionKey = "builtin_toolbar_layout_version"
-    private val toolbarLayoutVersion = 15
+    private val toolbarLayoutVersion = 16
     private val inToolOperatorsToolbarId = "builtin_toolbar_in_tool_operators"
     private val toolbarsVisibleKey = "toolbars.visible"
     private val uiToolbarButtonSizeKey = "ui_toolbar_button_size_px"
@@ -825,6 +839,7 @@ class SketchUiOverlay(
         stage.viewport.update(Gdx.graphics.width, Gdx.graphics.height, true)
 
         buildStandardToolbars().forEach { stage.addActor(it) }
+        installToolPanel()
         selectionPanel = buildSelectionPanel()
         groupPanel = buildGroupPanel()
         objectsPanel = buildObjectsPanel()
@@ -1273,6 +1288,7 @@ class SketchUiOverlay(
         }
         persistToolbarStates()
         updateHoverPopover(delta)
+        positionToolPanel()
         stage.act(delta)
     }
 
@@ -1431,7 +1447,8 @@ class SketchUiOverlay(
             toolbarsPositioned = false
         }
         toolbarDesiredVisibility[toolbarId] = visible
-        window.isVisible = toolbarsVisible && visible
+        window.isVisible = toolbarsVisible && visible && toolbarId !in panelToolbarIds
+        toolPanel?.setGroupVisible(toolbarId, visible)
         if (visible) {
             window.toFront()
             toolbarsPositioned = false
@@ -5817,6 +5834,7 @@ class SketchUiOverlay(
         iconDrawables.putAll(loadIconDrawables())
 
         buildStandardToolbars().forEach { stage.addActor(it) }
+        installToolPanel()
         lastPluginTools = emptyList()
         refreshPluginToolbar()
         refreshUiForTextScaleChange()
@@ -6273,10 +6291,10 @@ class SketchUiOverlay(
         horizontalToolbarRows(
             entries = visibleToolbarEntriesSortedByWidthDescending()
                 .filter { (toolbarId, _) -> unsavedEntries.any { it.first == toolbarId } },
-            usableWidth = (rightLimit - margin).coerceAtLeast(1f),
+            usableWidth = (rightLimit - toolbarLeftEdge(margin)).coerceAtLeast(1f),
             gap = gap
         ).forEach { row ->
-            var x = margin
+            var x = toolbarLeftEdge(margin)
             var rowHeight = 0f
             row.entries.forEach { (toolbarId, window) ->
                 window.setPosition(x, yTop - window.height)
@@ -6307,6 +6325,59 @@ class SketchUiOverlay(
         val entries: MutableList<Pair<String, CollapsibleWindow>> = mutableListOf(),
         var width: Float = 0f
     )
+
+    private fun toolbarLeftEdge(margin: Float): Float {
+        val panel = toolPanel
+        return if (panel != null && panel.isVisible) margin + panel.width + toolbarLayoutGap else margin
+    }
+
+    private fun positionToolPanel() {
+        val panel = toolPanel ?: return
+        val height = if (stage.viewport.screenHeight > 0) stage.viewport.screenHeight.toFloat() else Gdx.graphics.height.toFloat()
+        val statusHeight = 28f
+        val h = (height - statusHeight - 2f * toolbarLayoutMargin).coerceAtLeast(120f)
+        if (panel.width != ToolPanel.PANEL_WIDTH || panel.height != h) panel.setSize(ToolPanel.PANEL_WIDTH, h)
+        panel.setPosition(toolbarLayoutMargin, statusHeight + toolbarLayoutMargin)
+    }
+
+    private fun buildToolPanel(): ToolPanel {
+        val groups = panelToolbarIds.mapNotNull { id ->
+            val binding = toolbarBindingsById[id] ?: return@mapNotNull null
+            val entries = binding.slots.mapNotNull { slot ->
+                val button = slot.actor as? AppImageTextButton ?: return@mapNotNull null
+                val label = buttonLabels[button] ?: return@mapNotNull null
+                val toolId = toolButtonByWidget[button]
+                val onClick: () -> Unit = if (toolId != null) {
+                    { controller.setTool(toolId) }
+                } else {
+                    {
+                        val event = InputEvent()
+                        button.listeners.filterIsInstance<ClickListener>().forEach { it.clicked(event, 0f, 0f) }
+                    }
+                }
+                ToolPanelEntry(
+                    label = label,
+                    icon = button.image?.drawable,
+                    isActive = { toolId != null && toolId == status.activeTool },
+                    onClick = onClick
+                )
+            }
+            ToolPanelGroup(id, builtInToolbarDisplayNames[id] ?: id, entries)
+        }
+        return ToolPanel(groups).also { panel ->
+            panelToolbarIds.forEach { id ->
+                if (toolbarDesiredVisibility[id] == false) panel.setGroupVisible(id, false)
+            }
+            panel.isVisible = toolbarsVisible
+        }
+    }
+
+    private fun installToolPanel() {
+        toolPanel?.remove()
+        toolPanel = buildToolPanel().also { stage.addActor(it) }
+        positionToolPanel()
+        toolbarsPositioned = false
+    }
 
     private fun availableToolbarRightEdge(viewportWidth: Float, margin: Float): Float {
         return if (::rightSidePanel.isInitialized && rightSidePanel.isVisible) {
@@ -6364,10 +6435,10 @@ class SketchUiOverlay(
         val margin = toolbarLayoutMargin
         val gap = toolbarLayoutGap
         val rightLimit = availableToolbarRightEdge(width, margin)
-        val usableWidth = (rightLimit - margin).coerceAtLeast(1f)
+        val usableWidth = (rightLimit - toolbarLeftEdge(margin)).coerceAtLeast(1f)
         var yTop = height - margin
         horizontalToolbarRows(visibleToolbarEntriesSortedByWidthDescending(), usableWidth, gap).forEach { row ->
-            var x = margin
+            var x = toolbarLeftEdge(margin)
             var rowHeight = 0f
             row.entries.forEach { (toolbarId, window) ->
                 window.setPosition(x, yTop - window.height)
@@ -6387,7 +6458,7 @@ class SketchUiOverlay(
         val height = if (stage.viewport.screenHeight > 0) stage.viewport.screenHeight.toFloat() else Gdx.graphics.height.toFloat()
         val margin = toolbarLayoutMargin
         val gap = toolbarLayoutGap
-        var x = margin
+        var x = toolbarLeftEdge(margin)
         var yTop = height - margin
         var columnWidth = 0f
         visibleToolbarEntriesSortedByWidthDescending().forEach { (toolbarId, window) ->
@@ -6476,13 +6547,15 @@ class SketchUiOverlay(
             max(64f, targetWidth),
             max(titleHeight, targetHeight)
         )
-        window.isVisible = toolbarsVisible && desiredVisible
+        window.isVisible = toolbarsVisible && desiredVisible && toolbarId !in panelToolbarIds
     }
 
     private fun applyToolbarsVisibility() {
         builtInToolbars.forEach { (toolbarId, window) ->
-            window.isVisible = toolbarsVisible && (toolbarDesiredVisibility[toolbarId] ?: true)
+            window.isVisible = toolbarsVisible && (toolbarDesiredVisibility[toolbarId] ?: true) &&
+                toolbarId !in panelToolbarIds
         }
+        toolPanel?.isVisible = toolbarsVisible
         pluginToolbars.forEach { (pluginId, window) ->
             val toolbarId = pluginToolbarStateId(pluginId)
             window.isVisible = toolbarsVisible && (toolbarDesiredVisibility[toolbarId] ?: true)
