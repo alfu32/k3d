@@ -16,6 +16,9 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
 ASSETS = ROOT / "assets"
+# Meshcraft's icons are light strokes meant for a dark workspace, but k3d's toolbar buttons are light.
+# Every replaced cell therefore gets its own opaque dark background so icons stay readable.
+TILE_BG = (23, 32, 43, 255)
 SHEETS = {32: "icons.png", 48: "icons.48.png", 64: "icons.64.png"}
 SVG_NS = "http://www.w3.org/2000/svg"
 ET.register_namespace("", SVG_NS)
@@ -53,7 +56,7 @@ def main(check=False):
                 kept += 1
                 continue
             x, y = int(r[f"start_x{suffix}"]), int(r[f"start_y{suffix}"])
-            sheet.paste((0, 0, 0, 0), (x, y, x + size, y + size))
+            sheet.paste(TILE_BG, (x, y, x + size, y + size))
             sheet.alpha_composite(render(tiles[name], size), (x, y))
             replaced += 1
         if not check:
