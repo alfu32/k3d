@@ -1,0 +1,1 @@
+Direct 3D sketching and modeling: draw edges and faces, push/pull solids, snap precisely, script and automate. Private, open source.

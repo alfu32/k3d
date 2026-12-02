@@ -1,0 +1,4 @@
+• New Home screen with unit templates, recent projects and seven bundled sample projects.
+• New searchable tool panel on the left replaces the floating toolbars.
+• Opens Meshcraft .octd files and preserves unsupported data on save.
+• New tool icons and application icon.

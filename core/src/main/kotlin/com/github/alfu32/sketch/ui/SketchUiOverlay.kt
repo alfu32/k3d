@@ -829,7 +829,10 @@ class SketchUiOverlay(
         permanentGridHalfSizeChanged(permanentGridHalfSize)
         iconDrawables.putAll(loadIconDrawables())
         migrateBuiltinToolbarPrefs()
-        toolbarsVisible = uiPrefs.getBoolean(toolbarsVisibleKey, true)
+        // Toolbar visibility is a session/embed setting only. A stale persisted "toolbars.visible=false"
+        // (written by the thumbnail-capture tool or web embeds) must never hide the UI on later launches.
+        toolbarsVisible = true
+        uiPrefs.remove(toolbarsVisibleKey)
         loadArchitectureDefaults()
         loadHvacDefaults()
         loadHotspotDefaults()
@@ -1440,7 +1443,6 @@ class SketchUiOverlay(
 
     fun setToolbarsVisible(visible: Boolean) {
         toolbarsVisible = visible
-        saveToolbarsVisible()
         applyToolbarsVisibility()
         toolbarsPositioned = false
         needsPanelLayout = true
@@ -6587,11 +6589,6 @@ class SketchUiOverlay(
             window.x.coerceIn(margin, maxX),
             window.y.coerceIn(margin, maxY)
         )
-    }
-
-    private fun saveToolbarsVisible() {
-        uiPrefs.putBoolean(toolbarsVisibleKey, toolbarsVisible)
-        uiPrefs.flush()
     }
 
     private fun saveToolbarState(toolbarId: String, window: CollapsibleWindow) {

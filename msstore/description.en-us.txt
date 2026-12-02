@@ -1,0 +1,23 @@
+Octodraw is a direct 3D sketching and modeling workspace for turning ideas into editable geometry. Draw edges and planar faces, then push and pull solids, move, rotate, scale, stretch, paint and place objects with familiar tool-driven workflows.
+
+NEW IN 6.0
+• Home screen: start a new project from unit templates (urban, architectural and product design, metric or imperial), open recent projects, or explore bundled sample projects (an instrument assembly, a fitted kitchen, a double-height loft, a pump skid, an HVAC layout and more).
+• Tool panel: a scrollable, searchable panel on the left replaces the floating toolbars. Tools are grouped as before; type to find any tool instantly.
+• Meshcraft compatibility: opens .octd files saved by Meshcraft and keeps the data it does not understand yet when saving. New tool icons designed for a dark workspace, and a new application icon.
+
+DRAW WITH PRECISION
+Grid, endpoint, midpoint, line, face and guide snapping. Click, window, crossing and volume selection. Grid and axis guides, and numeric entry for active tools. Reusable object prototypes and instances make repeated design elements easy to edit and place.
+
+POWERFUL MESH TOOLS
+Solid Union, Solid Intersection, Solid Subtraction and Cut Objects. Random Offset, Random Surface Array, Planar Regularize and Surface Remesh for controlled variation, surface distribution and mesh repair.
+
+INSPECT YOUR MODEL
+Selection, object information, objects, model settings, lighting, plugin and command-palette panels. Real-time lighting, ambient and specular controls, and shadows.
+
+OPEN AND EXTENSIBLE
+Save editable .octd models and open legacy .k3d files; autosave protects everyday work. A built-in Groovy developer console, a plugin system and local MCP automation (deterministic commands, camera control, scene inspection, capture) serve power users. Exporters and importers for common mesh formats.
+
+PRIVATE BY DESIGN
+No data is collected. Your models and activity stay on your device.
+
+Open source: https://github.com/alfu32/k3d
