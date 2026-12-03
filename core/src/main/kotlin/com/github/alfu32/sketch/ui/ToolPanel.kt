@@ -51,6 +51,16 @@ class ToolPanel(
         scroll.setFadeScrollBars(false)
         scroll.setScrollingDisabled(true, false)
         defaults().pad(2f)
+        // Mouse-wheel scrolling needs scroll focus, which scene2d only grants on request.
+        addListener(object : com.badlogic.gdx.scenes.scene2d.InputListener() {
+            override fun enter(event: InputEvent?, x: Float, y: Float, pointer: Int, fromActor: com.badlogic.gdx.scenes.scene2d.Actor?) {
+                if (pointer == -1) stage?.scrollFocus = scroll
+            }
+
+            override fun exit(event: InputEvent?, x: Float, y: Float, pointer: Int, toActor: com.badlogic.gdx.scenes.scene2d.Actor?) {
+                if (pointer == -1 && stage?.scrollFocus === scroll) stage?.scrollFocus = null
+            }
+        })
         add(search).growX().pad(6f).row()
         add(scroll).grow().row()
         list.defaults().left().top()

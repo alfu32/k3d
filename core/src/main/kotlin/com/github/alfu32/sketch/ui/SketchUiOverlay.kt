@@ -1306,8 +1306,29 @@ class SketchUiOverlay(
         }
         persistToolbarStates()
         updateHoverPopover(delta)
+        healViewport()
         positionToolPanel()
         stage.act(delta)
+    }
+
+    /**
+     * Self-heals a stale UI viewport. After a launcher splash or a window-manager resize the stage can keep
+     * an old screen size or an off-centre camera, which shifts or clips everything docked to the edges.
+     */
+    private fun healViewport() {
+        val bw = Gdx.graphics.backBufferWidth
+        val bh = Gdx.graphics.backBufferHeight
+        if (bw <= 0 || bh <= 0) return
+        val vp = stage.viewport
+        val camera = stage.camera
+        val centered = kotlin.math.abs(camera.position.x - vp.worldWidth / 2f) < 0.5f &&
+            kotlin.math.abs(camera.position.y - vp.worldHeight / 2f) < 0.5f
+        if (vp.screenWidth != bw || vp.screenHeight != bh || vp.screenX != 0 || vp.screenY != 0 || !centered) {
+            vp.update(bw, bh, true)
+            needsPanelLayout = true
+            toolbarsPositioned = false
+            pluginPanelsPositioned = false
+        }
     }
 
     fun draw() {
