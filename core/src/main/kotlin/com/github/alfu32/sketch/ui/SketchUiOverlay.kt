@@ -24,6 +24,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.WidgetGroup
 import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener
 import com.badlogic.gdx.scenes.scene2d.utils.Layout
+import com.badlogic.gdx.scenes.scene2d.utils.Drawable
 import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable
 import com.badlogic.gdx.utils.Align
 import com.badlogic.gdx.utils.Scaling
@@ -458,6 +459,13 @@ class SketchUiOverlay(
     private val topBarToolbarIds = listOf("builtin_toolbar_camera", "builtin_toolbar_in_tool_operators")
     private val hiddenToolbarIds = panelToolbarIds + topBarToolbarIds
     private val topBarActionLabels = setOf("Open", "Save As", "Import Mesh", "Export Mesh", "Undo", "Redo")
+    var appVersion: String = ""
+        set(value) {
+            if (field != value) {
+                field = value
+                if (topBar != null) installToolPanel()
+            }
+        }
     private var topBar: VisTable? = null
     private var topBarHeight = 0f
     private var toolbarsVisible = true
@@ -1881,6 +1889,7 @@ class SketchUiOverlay(
             binding.slots = slots
             applyToolbarAutoCollapse(binding, force = true)
         }
+        refreshTopBarOperators()
     }
 
     private fun buildActionsToolbarWindow(title: String, toolbarId: String): CollapsibleWindow {
@@ -6108,7 +6117,7 @@ class SketchUiOverlay(
         val scrollWidth = kotlin.math.min(maxChildWidth + 18f, stageWidth - 2f * outerMargin)
             .coerceAtLeast(240f)
         val titleHeight = rightSidePanel.getTitleTable().prefHeight
-        val scrollHeight = (stageHeight - 2f * outerMargin - titleHeight - 12f).coerceAtLeast(120f)
+        val scrollHeight = (stageHeight - topBarHeight - 28f - 2f * outerMargin - titleHeight - 12f).coerceAtLeast(120f)
         val initialInnerPanelWidth = (scrollWidth - 10f).coerceAtLeast(220f)
 
         fun layoutDockChildrenAtWidth(targetWidth: Float): Float {
@@ -6388,39 +6397,105 @@ class SketchUiOverlay(
         }
     }
 
+    private var topBarOperators: VisTable? = null
+
+    private fun clickOriginal(button: Actor) {
+        val event = InputEvent()
+        button.listeners.filterIsInstance<ClickListener>().forEach { it.clicked(event, 0f, 0f) }
+    }
+
     private fun buildTopBar(): VisTable {
         val bar = VisTable()
         bar.background = VisUI.getSkin().newDrawable("white", 0.1f, 0.13f, 0.17f, 0.98f)
-        bar.defaults().pad(2f).left()
+        bar.defaults().pad(1f).left()
         fun separator() {
             bar.add(Image(VisUI.getSkin().newDrawable("white", 1f, 1f, 1f, 0.2f))).width(1f).growY().pad(4f, 6f, 4f, 6f)
         }
         val size = toolbarButtonSize
-        // Home
-        val home = VisTextButton("Home")
-        home.addListener(object : ClickListener() {
-            override fun clicked(event: InputEvent?, x: Float, y: Float) {
-                homeAction?.invoke()
-            }
-        })
-        bar.add(home).height(size + 8f).minWidth(64f)
+        // Application identity
+        val brand = VisTable()
+        val appIcon = appIconDrawable()
+        if (appIcon != null) {
+            val appImage = Image(appIcon)
+            appImage.setScaling(com.badlogic.gdx.utils.Scaling.fit)
+            brand.add(appImage).size(size).pad(2f, 4f, 2f, 6f)
+        }
+        brand.add(VisLabel("Octodraw $appVersion").apply { color = Color.WHITE }).padRight(6f)
+        bar.add(brand)
+        separator()
+        bar.add(FlatItem(homeIconDrawable(), null, "Home (start, samples, recent)", size) { homeAction?.invoke() })
         separator()
         // File and history commands mirror the (hidden) Actions toolbar buttons.
         val actionSlots = toolbarBindingsById["builtin_toolbar_actions"]?.slots.orEmpty()
         listOf("Open", "Save As", "Import Mesh", "Export Mesh", "Undo", "Redo").forEach { label ->
             val original = actionSlots.map { it.actor }.filterIsInstance<AppImageTextButton>()
                 .firstOrNull { buttonLabels[it] == label } ?: return@forEach
-            val proxy = createActionButton(label, original.image?.drawable ?: createActionIconDrawable(Color.LIGHT_GRAY)) {
-                val event = InputEvent()
-                original.listeners.filterIsInstance<ClickListener>().forEach { it.clicked(event, 0f, 0f) }
-            }
-            bar.add(proxy).size(size + 8f, size + 8f)
+            val tip = if (label == "Save As") "Save As" else label
+            bar.add(FlatItem(original.image?.drawable, null, tip, size) { clickOriginal(original) })
         }
         separator()
-        toolbarBindingsById["builtin_toolbar_camera"]?.content?.let { bar.add(it).left() }
+        toolbarBindingsById["builtin_toolbar_camera"]?.slots.orEmpty().forEach { slot ->
+            val original = slot.actor as? AppImageTextButton ?: return@forEach
+            bar.add(FlatItem(original.image?.drawable, null, buttonLabels[original], size, { original.isChecked }) {
+                clickOriginal(original)
+            })
+        }
         separator()
-        toolbarBindingsById["builtin_toolbar_in_tool_operators"]?.content?.let { bar.add(it).left().expandX() }
+        val ops = VisTable()
+        ops.defaults().left()
+        topBarOperators = ops
+        bar.add(ops).left().expandX()
+        refreshTopBarOperators()
         return bar
+    }
+
+    private fun refreshTopBarOperators() {
+        val ops = topBarOperators ?: return
+        ops.clearChildren()
+        val slots = toolbarBindingsById[inToolOperatorsToolbarId]?.slots.orEmpty()
+        slots.forEachIndexed { index, slot ->
+            val button = slot.actor as? VisTextButton ?: return@forEachIndexed
+            if (index == 0) {
+                ops.add(VisLabel(button.text.toString()).apply { color = Color(0.7f, 0.82f, 0.95f, 1f) }).pad(0f, 4f, 0f, 8f)
+            } else {
+                ops.add(FlatItem(null, button.text.toString(), null, 0f) { clickOriginal(button) })
+            }
+        }
+        ops.invalidateHierarchy()
+    }
+
+    private var homeIconTexture: Drawable? = null
+    private var appIconTexture: Drawable? = null
+
+    private fun homeIconDrawable(): Drawable {
+        homeIconTexture?.let { return it }
+        val size = toolbarIconSizePx.coerceAtLeast(16)
+        val pixmap = Pixmap(size, size, Pixmap.Format.RGBA8888)
+        val u = size / 32f
+        fun px(v: Float) = (v * u).toInt()
+        pixmap.setColor(0.55f, 0.75f, 1f, 1f)
+        pixmap.fillTriangle(px(16f), px(3f), px(2f), px(16f), px(30f), px(16f))
+        pixmap.fillRectangle(px(6f), px(15f), px(20f), px(14f))
+        pixmap.setBlending(Pixmap.Blending.None)
+        pixmap.setColor(0f, 0f, 0f, 0f)
+        pixmap.fillRectangle(px(13f), px(20f), px(6f), px(9f))
+        val texture = Texture(pixmap)
+        texture.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear)
+        pixmap.dispose()
+        iconTextures.add(texture)
+        return TextureRegionDrawable(TextureRegion(texture)).also { homeIconTexture = it }
+    }
+
+    private fun appIconDrawable(): Drawable? {
+        appIconTexture?.let { return it }
+        return try {
+            val texture = Texture(Gdx.files.internal("appicon_150x150.png"))
+            texture.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear)
+            iconTextures.add(texture)
+            TextureRegionDrawable(TextureRegion(texture)).also { appIconTexture = it }
+        } catch (_: Exception) {
+            null
+        }
     }
 
     private fun buildToolPanel(): ToolPanel {

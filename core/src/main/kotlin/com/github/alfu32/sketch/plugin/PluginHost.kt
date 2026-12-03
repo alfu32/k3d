@@ -53,6 +53,12 @@ class PluginHost(
         if (!isPluginRuntimeSupported()) {
             return
         }
+        // The Exporters plugin was retired (export is built in): drop its catalog entry and file so older
+        // installs do not report "Missing plugin exporters.groovy".
+        if (catalog.plugins.removeAll { RETIRED_PLUGIN_FILES.contains(it.fileName) }) {
+            catalog.save(catalogFile)
+        }
+        RETIRED_PLUGIN_FILES.forEach { File(pluginsDir, it).takeIf { f -> f.isFile }?.delete() }
         pluginsDir.mkdirs()
         seedPluginsDirFromScripts()
         val known = catalog.plugins.map { entryFile(it).absolutePath }.toSet()
@@ -810,5 +816,9 @@ class PluginHost(
         } catch (_: Throwable) {
             "Plugins are not supported on this runtime."
         }
+    }
+
+    private companion object {
+        val RETIRED_PLUGIN_FILES = setOf("exporters.groovy")
     }
 }

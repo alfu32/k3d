@@ -9797,6 +9797,7 @@ class Main @JvmOverloads constructor(
         val home = com.github.alfu32.sketch.ui.HomeScreen(uiOverlay.stage, host)
         homeScreen = home
         uiOverlay.homeAction = { home.show() }
+        uiOverlay.appVersion = K3DVersion().buildVersion
         val plainLaunch = startupArgs.none { it == "--file" }
         if (plainLaunch && System.getenv("K3D_SKIP_HOME") == null) {
             home.show()

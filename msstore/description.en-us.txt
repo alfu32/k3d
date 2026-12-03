@@ -2,7 +2,7 @@ Octodraw is a direct 3D sketching and modeling workspace for turning ideas into 
 
 NEW IN 6.0
 • Home screen: start a new project from unit templates (urban, architectural and product design, metric or imperial), open recent projects, or explore bundled sample projects (an instrument assembly, a fitted kitchen, a double-height loft, a pump skid, an HVAC layout and more).
-• Tool panel: a scrollable, searchable panel on the left replaces the floating toolbars. Tools are grouped as before; type to find any tool instantly.
+• Tool panel and top bar: a scrollable, searchable panel on the left holds every tool, grouped as before, and a docked top bar carries Home, Open, Save, Import, Export, Undo/Redo, camera and in-tool operators. Type to find any tool instantly.
 • Meshcraft compatibility: opens .octd files saved by Meshcraft and keeps the data it does not understand yet when saving. New tool icons designed for a dark workspace, and a new application icon.
 
 DRAW WITH PRECISION
