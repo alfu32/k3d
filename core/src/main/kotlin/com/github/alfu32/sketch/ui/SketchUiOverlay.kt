@@ -458,7 +458,7 @@ class SketchUiOverlay(
     /** Toolbars whose content is moved into the docked [topBar]; their windows stay hidden. */
     private val topBarToolbarIds = listOf("builtin_toolbar_camera", "builtin_toolbar_in_tool_operators")
     private val hiddenToolbarIds = panelToolbarIds + topBarToolbarIds
-    private val topBarActionLabels = setOf("Open", "Save As", "Import Mesh", "Export Mesh", "Undo", "Redo")
+    private val topBarActionLabels = setOf("New", "Open", "Save As", "Import Mesh", "Export Mesh", "Undo", "Redo")
     var appVersion: String = ""
         set(value) {
             if (field != value) {
@@ -1399,6 +1399,9 @@ class SketchUiOverlay(
     /** Set by the host; opens the Home screen from the left panel's Home button. */
     var homeAction: (() -> Unit)? = null
 
+    /** Set by the host; backs the New button in the top bar. */
+    var newModelAction: (() -> Unit)? = null
+
     fun iconDrawable(name: String): com.badlogic.gdx.scenes.scene2d.utils.Drawable? = iconDrawables[name]
 
     fun showUiSettingsPanel() {
@@ -1920,6 +1923,14 @@ class SketchUiOverlay(
         content.defaults().pad(0f).left()
         val slots = mutableListOf<ToolbarButtonSlot>()
 
+        val newButton = createActionButton(
+            label = "New",
+            icon = iconFor("file_new", newFileIconDrawable()),
+            tutorialActionId = "ui.action.new_model"
+        ) {
+            newModelAction?.invoke()
+        }
+
         val openButton = createActionButton(
             label = "Open",
             icon = iconFor("file_open", createActionIconDrawable(Color(0.65f, 0.8f, 0.95f, 1f))),
@@ -2052,7 +2063,9 @@ class SketchUiOverlay(
         ) {
             togglePluginManager()
         }
-        val buttons = listOf(
+        val buttons = listOfNotNull(
+            // Web keeps a single autosaved document, so starting a new one there would discard it.
+            newButton.takeIf { !com.github.alfu32.sketch.BuildFlags.WEB_BUILD },
             openButton,
             saveAsButton,
             undoButton,
@@ -6448,7 +6461,7 @@ class SketchUiOverlay(
         separator()
         // File and history commands mirror the (hidden) Actions toolbar buttons.
         val actionSlots = toolbarBindingsById["builtin_toolbar_actions"]?.slots.orEmpty()
-        listOf("Open", "Save As", "Import Mesh", "Export Mesh", "Undo", "Redo").forEach { label ->
+        listOf("New", "Open", "Save As", "Import Mesh", "Export Mesh", "Undo", "Redo").forEach { label ->
             val original = actionSlots.map { it.actor }.filterIsInstance<AppImageTextButton>()
                 .firstOrNull { buttonLabels[it] == label } ?: return@forEach
             val tip = if (label == "Save As") "Save As" else label
@@ -6486,6 +6499,25 @@ class SketchUiOverlay(
     }
 
     private var homeIconTexture: Drawable? = null
+
+    /** A sheet with a plus sign. */
+    private fun newFileIconDrawable(): TextureRegionDrawable {
+        val size = 64
+        val pixmap = Pixmap(size, size, Pixmap.Format.RGBA8888)
+        pixmap.setColor(0.85f, 0.9f, 0.96f, 1f)
+        pixmap.fillRectangle(12, 6, 28, 52)
+        pixmap.fillRectangle(40, 18, 12, 40)
+        pixmap.fillTriangle(40, 6, 40, 18, 52, 18)
+        pixmap.setColor(0.2f, 0.65f, 0.35f, 1f)
+        pixmap.fillCircle(44, 46, 15)
+        pixmap.setColor(Color.WHITE)
+        pixmap.fillRectangle(35, 43, 19, 6)
+        pixmap.fillRectangle(41, 37, 6, 19)
+        val texture = Texture(pixmap)
+        texture.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear)
+        pixmap.dispose()
+        return TextureRegionDrawable(TextureRegion(texture))
+    }
     private var appIconTexture: Drawable? = null
 
     private fun homeIconDrawable(): Drawable {

@@ -8237,6 +8237,8 @@ class Main @JvmOverloads constructor(
     }
 
     private fun loadModelFromText(text: String, displayName: String): Boolean {
+        guideManager.clear()
+        clearSnapState()
         val result = ModelPersistence.loadFromText(
             text,
             scene,
@@ -8258,6 +8260,7 @@ class Main @JvmOverloads constructor(
             undoManager.reset("Loaded")
         }
         loadExternalObjectPrototypes()
+        scene.invalidateGroupSpatialIndex()
         orbitCameraController.target.set(cameraTarget)
         syncCameraModesAfterOrbitStateChange()
         statusModel.message = "Loaded $displayName"
@@ -8362,9 +8365,16 @@ class Main @JvmOverloads constructor(
         }
         scene.resetScene()
         guideManager.clear()
+        clearSnapState()
         toolController.cancelActiveTool()
         toolController.resetToDefault()
         markSceneRuntimeDirty()
+    }
+
+    /** Forgets cursor snaps, which hold points of the model that was on screen when they were taken. */
+    private fun clearSnapState() {
+        lastSnap = null
+        distanceOverrideSnap = null
     }
 
     private fun detachModelFileAfterInterruptedLoad() {
@@ -8561,6 +8571,7 @@ class Main @JvmOverloads constructor(
             load.sceneApplied = true
             load.sceneProgress = 1f
             loadExternalObjectPrototypes()
+            scene.invalidateGroupSpatialIndex()
             initializeModelLoadIndexing(load)
             return
         }
@@ -9739,6 +9750,15 @@ class Main @JvmOverloads constructor(
         statusModel.message = "Created ${modelFile.name} (${preset.title}, ${preset.detail})"
     }
 
+    /** Saves the current document and starts an empty one with the same units. */
+    private fun newDocumentFromToolbar() {
+        homeNewDocument(
+            com.github.alfu32.sketch.ui.DocumentPreset(
+                "current", "Empty document", modelUnit.name, "", modelUnit.name, modelUnit.size
+            )
+        )
+    }
+
     private fun homeOpenSample(sample: com.github.alfu32.sketch.ui.SampleProject) {
         if (pendingModelLoad != null) {
             statusModel.message = "Wait for the current model to finish loading."
@@ -9772,6 +9792,7 @@ class Main @JvmOverloads constructor(
     }
 
     private fun setupHomeScreen() {
+        uiOverlay.newModelAction = ::newDocumentFromToolbar
         if (BuildFlags.WEB_BUILD || isWebSafeRuntime() || isAndroidRuntime()) {
             return
         }

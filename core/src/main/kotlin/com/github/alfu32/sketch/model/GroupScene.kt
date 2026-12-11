@@ -9151,6 +9151,16 @@ class GroupScene(
         prototypes.keys.filter { it != rootPrototype.id }.forEach { prototypes.remove(it) }
         registerPrototype(rootPrototype)
         registerInstance(root)
+        invalidateGroupSpatialIndex()
+    }
+
+    /**
+     * Drops the cached group bounds used for picking and snapping. Needed whenever the group tree is
+     * replaced without going through an edit, otherwise queries keep returning the removed groups.
+     */
+    fun invalidateGroupSpatialIndex() {
+        groupSpatialIndexDirty = true
+        groupSpatialVersion += 1L
     }
 
     private fun registerPrototype(prototype: ObjectPrototype) {

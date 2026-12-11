@@ -814,6 +814,8 @@ object ModelPersistence {
         private fun finalizeApply() {
             scene.syncArchitectureGeometryAfterLoad()
             scene.syncHvacGeometryAfterLoad()
+            // The cursor may have queried a half-loaded scene between load steps.
+            scene.invalidateGroupSpatialIndex()
             if (snapshot.cameraState != null) {
                 snapshot.cameraState?.applyTo(camera, cameraTarget)
             } else {
