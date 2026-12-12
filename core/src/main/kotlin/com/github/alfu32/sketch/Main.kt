@@ -360,6 +360,8 @@ class Main @JvmOverloads constructor(
     private val randomToolSettings = RandomToolSettings()
     private lateinit var statusModel: StatusModel
     private lateinit var scene: GroupScene
+    private lateinit var materialCatalog: com.github.alfu32.sketch.model.MaterialCatalog
+    private lateinit var texturedFaces: com.github.alfu32.sketch.render.TexturedFaceLayer
     private lateinit var modelCleanup: ModelCleanup
     private lateinit var guideManager: GuideManager
     private lateinit var snapper: Snapper
@@ -775,6 +777,10 @@ class Main @JvmOverloads constructor(
         )
         permanentGridHalfSize = runtimePrefs.getInteger(permanentGridHalfSizePrefKey, permanentGridHalfSize).coerceIn(1, 1000)
         scene = GroupScene(Color(0.8f, 0.8f, 0.8f, 1f))
+        materialCatalog = com.github.alfu32.sketch.model.MaterialCatalog(scene)
+        texturedFaces = com.github.alfu32.sketch.render.TexturedFaceLayer(scene, materialCatalog) {
+            listOfNotNull(if (::modelFile.isInitialized) modelFile.absoluteFile.parentFile else null)
+        }.also { layer -> layer.onProblem = { message -> statusModel.message = message } }
         vectorGlyphCatalog = loadVectorGlyphCatalog(vectorTextSettings.glyphSourcePath)
         modelCleanup = ModelCleanup(scene)
         guideManager = GuideManager()
@@ -3241,6 +3247,7 @@ class Main @JvmOverloads constructor(
         modelBatch.begin(activeCamera)
         modelBatch.render(faceBackRenderable, environment)
         modelBatch.render(faceFrontRenderable, environment)
+        modelBatch.render(texturedFaces, environment)
         visibleRenderableGroups.forEach { group ->
             val bundle = ensureGroupFaceBundle(group)
             modelBatch.render(bundle.backRenderable, environment)
@@ -3430,6 +3437,7 @@ class Main @JvmOverloads constructor(
         }
         shapeRenderer.dispose()
         faceMesh.dispose()
+        if (::texturedFaces.isInitialized) texturedFaces.dispose()
         groupFaceBundles.values.forEach { it.mesh.dispose() }
         groupFaceBundles.clear()
         groundMesh.dispose()
@@ -9754,7 +9762,7 @@ class Main @JvmOverloads constructor(
     private var materialsPanel: com.github.alfu32.sketch.ui.MaterialsPanel? = null
 
     private fun setupMaterialsPanel() {
-        val catalog = com.github.alfu32.sketch.model.MaterialCatalog(scene)
+        val catalog = materialCatalog
         val host = object : com.github.alfu32.sketch.ui.MaterialsPanel.Host {
             override val catalog get() = catalog
             override fun selectionSummary(): String {
@@ -9785,11 +9793,19 @@ class Main @JvmOverloads constructor(
                 undoManager.commit("Materials")
             }
 
-            override fun pickTextureFile(): File? = showDesktopFileDialog(
-                title = "Choose texture image",
-                mode = FileDialog.LOAD,
-                allowedExtensions = setOf("png", "jpg", "jpeg", "bmp", "gif")
-            )
+            override fun textureOf(material: com.github.alfu32.sketch.model.Material) = texturedFaces.textureFor(material)
+
+            override fun pickTextureFile(): File? {
+                if (BuildFlags.WEB_BUILD || isAndroidRuntime()) {
+                    statusModel.message = "Type the texture path; file browsing is not available here."
+                    return null
+                }
+                return showDesktopFileDialog(
+                    title = "Choose texture image",
+                    mode = FileDialog.LOAD,
+                    allowedExtensions = setOf("png", "jpg", "jpeg", "bmp", "gif")
+                )
+            }
         }
         val panel = com.github.alfu32.sketch.ui.MaterialsPanel(uiOverlay.stage, host)
         materialsPanel = panel
@@ -12573,6 +12589,7 @@ class Main @JvmOverloads constructor(
     }
 
     private fun updateFaceMesh() {
+        texturedFaces.rebuild { tri -> scene.root.faceStore.isSelected(tri) }
         val sceneBounds = scene.root.worldBounds()
         updateGroundPlaneFromSceneBounds(sceneBounds)
         syncGroupFaceBundles()
@@ -12667,6 +12684,9 @@ class Main @JvmOverloads constructor(
     }
 
     private fun shouldIncludeRootTriangle(tri: com.github.alfu32.sketch.model.DraftFaceStore.Triangle): Boolean {
+        if (texturedFaces.owns(tri)) {
+            return false
+        }
         if (scene.isGeneratedArchitectureTriangle(tri)) {
             val owner = scene.generatedArchitectureOwner(tri) ?: return true
             return isArchitectureKindVisible(owner.kind) && !isArchitectureKindWireframe(owner.kind)
@@ -13014,6 +13034,7 @@ class Main @JvmOverloads constructor(
         shadowBatch.begin(shadowLight.camera)
         shadowBatch.render(faceFrontRenderable)
         shadowBatch.render(faceBackRenderable)
+        shadowBatch.render(texturedFaces)
         renderableGroups.forEach { group ->
             val bundle = ensureGroupFaceBundle(group)
             shadowBatch.render(bundle.frontRenderable)

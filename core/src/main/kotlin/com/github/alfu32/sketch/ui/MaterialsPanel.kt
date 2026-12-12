@@ -37,6 +37,7 @@ class MaterialsPanel(private val hostStage: Stage, private val host: Host) : Vis
         fun materialEdited(material: Material)
         fun catalogChanged()
         fun pickTextureFile(): File?
+        fun textureOf(material: Material): com.badlogic.gdx.graphics.Texture?
     }
 
     private enum class Tab { MODEL, LIBRARY }
@@ -172,7 +173,11 @@ class MaterialsPanel(private val hostStage: Stage, private val host: Host) : Vis
         tileActors[material.id] = tile
         tile.touchable = Touchable.enabled
         val opaque = material.color().apply { a = 1f }
-        val swatch = Image(skin.newDrawable("white", opaque)).apply { setScaling(Scaling.fill) }
+        val picture = host.textureOf(material)
+        val swatch = Image(
+            if (picture != null) com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable(com.badlogic.gdx.graphics.g2d.TextureRegion(picture))
+            else skin.newDrawable("white", opaque)
+        ).apply { setScaling(Scaling.fill) }
         val frame = VisTable()
         frame.background = skin.newDrawable("white", 0f, 0f, 0f, 0.6f)
         frame.add(swatch).size(52f).pad(2f)

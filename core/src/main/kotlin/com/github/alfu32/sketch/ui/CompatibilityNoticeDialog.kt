@@ -62,15 +62,17 @@ object CompatibilityNoticeDialog {
             Impact.NON_BREAKING
         ),
         Change(
-            "Materials panel (colors)",
+            "Materials panel and textures",
             "A new Materials panel (Actions group in the left panel) lists the model's materials and a " +
                 "library of plain colors. Create, edit and delete materials, and apply one to the selected " +
-                "faces and edges; editing a material recolors the faces that use it. Materials are shared " +
-                "with Meshcraft files. Textures and shader materials are stored but not drawn yet.",
+                "faces and edges; editing a material recolors the faces that use it. A material can have a " +
+                "texture image (tile size, offset, tint), drawn on the faces of the scene; faces inside " +
+                "placed objects show the plain color for now. Materials are shared with Meshcraft files. " +
+                "Shader materials (grass, brick, glass, metal) are stored but not drawn yet.",
             Impact.NON_BREAKING
         ),
         Change(
-            "Textures, shaders and shader objects",
+            "Shaders and shader objects",
             "Not supported yet. Their data is preserved but not rendered.",
             Impact.PLANNED
         ),
