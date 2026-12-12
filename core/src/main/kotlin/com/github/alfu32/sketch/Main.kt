@@ -1814,6 +1814,7 @@ class Main @JvmOverloads constructor(
             setupMcpServer()
         }
         maybeShowAndroidFirstRunInputDialog()
+        setupMaterialsPanel()
         setupHomeScreen()
         maybeShowCompatibilityNotice()
         applyWebEmbedUiOptions()
@@ -9748,6 +9749,51 @@ class Main @JvmOverloads constructor(
         updateWindowTitle()
         markSceneRuntimeDirty()
         statusModel.message = "Created ${modelFile.name} (${preset.title}, ${preset.detail})"
+    }
+
+    private var materialsPanel: com.github.alfu32.sketch.ui.MaterialsPanel? = null
+
+    private fun setupMaterialsPanel() {
+        val catalog = com.github.alfu32.sketch.model.MaterialCatalog(scene)
+        val host = object : com.github.alfu32.sketch.ui.MaterialsPanel.Host {
+            override val catalog get() = catalog
+            override fun selectionSummary(): String {
+                val group = scene.activeGroup()
+                val faces = group.faceStore.getSelected().size
+                val edges = group.lineStore.getSelected().size
+                return if (faces + edges == 0) "nothing" else "$faces face(s), $edges edge(s)"
+            }
+
+            override fun applyToSelection(material: com.github.alfu32.sketch.model.Material) {
+                val changed = catalog.applyToSelection(material)
+                if (changed > 0) {
+                    onModelChanged()
+                    undoManager.commit("Apply material")
+                    statusModel.message = "Applied ${material.name} to $changed element(s)."
+                } else {
+                    statusModel.message = "Select faces or edges first, then apply ${material.name}."
+                }
+            }
+
+            override fun materialEdited(material: com.github.alfu32.sketch.model.Material) {
+                val repainted = catalog.recolorBoundFaces(material)
+                if (repainted > 0) statusModel.message = "Updated ${material.name} on $repainted face(s)."
+            }
+
+            override fun catalogChanged() {
+                onModelChanged()
+                undoManager.commit("Materials")
+            }
+
+            override fun pickTextureFile(): File? = showDesktopFileDialog(
+                title = "Choose texture image",
+                mode = FileDialog.LOAD,
+                allowedExtensions = setOf("png", "jpg", "jpeg", "bmp", "gif")
+            )
+        }
+        val panel = com.github.alfu32.sketch.ui.MaterialsPanel(uiOverlay.stage, host)
+        materialsPanel = panel
+        uiOverlay.materialsAction = { panel.toggle() }
     }
 
     /** Saves the current document and starts an empty one with the same units. */

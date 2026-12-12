@@ -1402,6 +1402,9 @@ class SketchUiOverlay(
     /** Set by the host; backs the New button in the top bar. */
     var newModelAction: (() -> Unit)? = null
 
+    /** Set by the host; opens the Materials panel. */
+    var materialsAction: (() -> Unit)? = null
+
     fun iconDrawable(name: String): com.badlogic.gdx.scenes.scene2d.utils.Drawable? = iconDrawables[name]
 
     fun showUiSettingsPanel() {
@@ -1996,6 +1999,14 @@ class SketchUiOverlay(
         }
         paintColorButton = colorButton
 
+        val materialsButton = createActionButton(
+            label = "Materials",
+            icon = iconFor("materials", createActionIconDrawable(Color(0.85f, 0.6f, 0.35f, 1f))),
+            tutorialActionId = "ui.action.materials"
+        ) {
+            materialsAction?.invoke()
+        }
+
         val deleteButton = createActionButton(
             label = "Delete",
             icon = iconFor("delete", createActionIconDrawable(Color(0.9f, 0.45f, 0.45f, 1f))),
@@ -2074,6 +2085,7 @@ class SketchUiOverlay(
             exportMeshButton,
             cleanupButton,
             colorButton,
+            materialsButton,
             deleteButton,
             editObjectButton,
             closeObjectButton,

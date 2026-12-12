@@ -62,10 +62,12 @@ object CompatibilityNoticeDialog {
             Impact.NON_BREAKING
         ),
         Change(
-            "Materials are not shown or editable yet",
-            "Meshcraft materials load and round-trip, but k3d still displays and edits plain face colors. " +
-                "Editing in k3d can leave a Meshcraft material id out of step with the new color.",
-            Impact.PLANNED
+            "Materials panel (colors)",
+            "A new Materials panel (Actions group in the left panel) lists the model's materials and a " +
+                "library of plain colors. Create, edit and delete materials, and apply one to the selected " +
+                "faces and edges; editing a material recolors the faces that use it. Materials are shared " +
+                "with Meshcraft files. Textures and shader materials are stored but not drawn yet.",
+            Impact.NON_BREAKING
         ),
         Change(
             "Textures, shaders and shader objects",
