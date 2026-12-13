@@ -9809,7 +9809,8 @@ class Main @JvmOverloads constructor(
         }
         val panel = com.github.alfu32.sketch.ui.MaterialsPanel(uiOverlay.stage, host)
         materialsPanel = panel
-        uiOverlay.materialsAction = { panel.toggle() }
+        uiOverlay.addMaterialsDock(panel)
+        uiOverlay.materialsAction = { uiOverlay.toggleMaterialsDock() }
     }
 
     /** Saves the current document and starts an empty one with the same units. */

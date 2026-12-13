@@ -29,7 +29,7 @@ import java.io.File
  * Materials panel like Meshcraft's: a **Model** tab with the document's materials and a **Library**
  * tab with ready-made ones. Click selects, double-click edits (Model) or adds (Library).
  */
-class MaterialsPanel(private val hostStage: Stage, private val host: Host) : VisWindow("Materials") {
+class MaterialsPanel(private val hostStage: Stage, private val host: Host) : VisTable() {
     interface Host {
         val catalog: MaterialCatalog
         fun selectionSummary(): String
@@ -56,10 +56,6 @@ class MaterialsPanel(private val hostStage: Stage, private val host: Host) : Vis
     private val tileActors = linkedMapOf<String, VisTable>()
 
     init {
-        isResizable = true
-        isMovable = true
-        addCloseButton()
-        setSize(400f, 520f)
         defaults().pad(3f)
         modelTab.addListener(tabListener(Tab.MODEL))
         libraryTab.addListener(tabListener(Tab.LIBRARY))
@@ -69,7 +65,7 @@ class MaterialsPanel(private val hostStage: Stage, private val host: Host) : Vis
         add(tabs).growX().row()
         scroll.setFadeScrollBars(false)
         scroll.setScrollingDisabled(true, false)
-        add(scroll).grow().row()
+        add(scroll).growX().height(300f).row()
         status.setWrap(true)
         add(status).growX().row()
         add(buttons).growX().row()
@@ -82,22 +78,6 @@ class MaterialsPanel(private val hostStage: Stage, private val host: Host) : Vis
             selectedId = null
             rebuild()
         }
-    }
-
-    fun toggle() {
-        if (parent != null && isVisible) {
-            remove()
-            return
-        }
-        show()
-    }
-
-    fun show() {
-        if (parent == null) hostStage.addActor(this)
-        isVisible = true
-        if (x == 0f && y == 0f) setPosition(hostStage.width - width - 24f, (hostStage.height - height) / 2f)
-        rebuild()
-        toFront()
     }
 
     override fun act(delta: Float) {
@@ -116,7 +96,7 @@ class MaterialsPanel(private val hostStage: Stage, private val host: Host) : Vis
         tiles.clearChildren()
         tileActors.clear()
         tiles.defaults().pad(3f).top().left()
-        val columns = 4
+        val columns = 3
         val inModel = host.catalog.materials()
         val inModelIds = inModel.map { it.id }.toSet()
         if (tab == Tab.MODEL) {
@@ -128,7 +108,7 @@ class MaterialsPanel(private val hostStage: Stage, private val host: Host) : Vis
                 "small"
             ).apply { setWrap(true); color = Color.LIGHT_GRAY }).colspan(columns).growX().pad(8f, 4f, 4f, 4f).row()
         }
-        tiles.add().grow()
+        tiles.add().colspan(columns).grow()
         refreshFooter()
     }
 

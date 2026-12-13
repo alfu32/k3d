@@ -6098,6 +6098,26 @@ class SketchUiOverlay(
         return panel
     }
 
+    private var materialsSection: DockSection? = null
+
+    /** Docks [body] as the "Materials" section at the top of the Panels window (expanded, visible). */
+    fun addMaterialsDock(body: Actor) {
+        val section = buildDockSection("Materials", body, visible = true, collapsed = false)
+        materialsSection = section
+        if (::rightSidePanelContent.isInitialized) rightSidePanelContent.addActor(section)
+        needsPanelLayout = true
+    }
+
+    /** Expands the Materials section (and the Panels window), or collapses it when it is already open. */
+    fun toggleMaterialsDock() {
+        val section = materialsSection ?: return
+        val panelsShown = ::rightSidePanel.isInitialized && rightSidePanel.isVisible
+        section.isVisible = true
+        section.setCollapsedState(panelsShown && !section.isCollapsed())
+        if (::rightSidePanel.isInitialized) rightSidePanel.isVisible = true
+        needsPanelLayout = true
+    }
+
     private fun rightDockPanels(): List<DockSection> {
         val panels = mutableListOf(
             selectionPanel,
@@ -6118,6 +6138,7 @@ class SketchUiOverlay(
             tutorialsPanel
         )
         lightingPanel?.let { panels.add(it) }
+        materialsSection?.let { panels.add(0, it) }
         return panels
     }
 
