@@ -2001,7 +2001,7 @@ class SketchUiOverlay(
 
         val materialsButton = createActionButton(
             label = "Materials",
-            icon = iconFor("materials", createActionIconDrawable(Color(0.85f, 0.6f, 0.35f, 1f))),
+            icon = iconFor("materials", materialsIconDrawable()),
             tutorialActionId = "ui.action.materials"
         ) {
             materialsAction?.invoke()
@@ -6473,7 +6473,7 @@ class SketchUiOverlay(
         separator()
         // File and history commands mirror the (hidden) Actions toolbar buttons.
         val actionSlots = toolbarBindingsById["builtin_toolbar_actions"]?.slots.orEmpty()
-        listOf("New", "Open", "Save As", "Import Mesh", "Export Mesh", "Undo", "Redo").forEach { label ->
+        listOf("New", "Open", "Save As", "Import Mesh", "Export Mesh", "Undo", "Redo", "Materials").forEach { label ->
             val original = actionSlots.map { it.actor }.filterIsInstance<AppImageTextButton>()
                 .firstOrNull { buttonLabels[it] == label } ?: return@forEach
             val tip = if (label == "Save As") "Save As" else label
@@ -6513,6 +6513,23 @@ class SketchUiOverlay(
     private var homeIconTexture: Drawable? = null
 
     /** A sheet with a plus sign. */
+    /** A shaded "material ball", so the button does not read as a second colour swatch. */
+    private fun materialsIconDrawable(): TextureRegionDrawable {
+        val size = 64
+        val pixmap = Pixmap(size, size, Pixmap.Format.RGBA8888)
+        val steps = 12
+        for (i in 0 until steps) {
+            val t = i / (steps - 1f)
+            pixmap.setColor(0.55f + 0.45f * t, 0.32f + 0.6f * t, 0.12f + 0.7f * t, 1f)
+            // Each smaller disc moves toward the upper left, where the light comes from.
+            pixmap.fillCircle(32 - (11 * t).toInt(), 32 - (11 * t).toInt(), (28 - 24 * t).toInt())
+        }
+        val texture = Texture(pixmap)
+        texture.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear)
+        pixmap.dispose()
+        return TextureRegionDrawable(TextureRegion(texture))
+    }
+
     private fun newFileIconDrawable(): TextureRegionDrawable {
         val size = 64
         val pixmap = Pixmap(size, size, Pixmap.Format.RGBA8888)
