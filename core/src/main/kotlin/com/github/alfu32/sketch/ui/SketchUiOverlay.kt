@@ -6512,6 +6512,8 @@ class SketchUiOverlay(
         ops.defaults().left()
         topBarOperators = ops
         bar.add(ops).left().expandX()
+        // Support button: always visible at the right end of the bar, next to the window controls.
+        bar.add(Support.buttonActor { Support.show(stage) }).right().pad(2f, 4f, 2f, 6f).height(size - 6f)
         refreshTopBarOperators()
         return bar
     }
